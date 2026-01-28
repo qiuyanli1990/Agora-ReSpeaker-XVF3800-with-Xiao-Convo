@@ -202,17 +202,7 @@ static const char *TAG = "RESPEAKER_XVF3800";
 
 ## Project Configuration
 
-### Step 1: Create Configuration File
-
-First, copy the example configuration file:
-
-```bash
-cp main/app_config.h.example main/app_config.h
-```
-
-> **⚠️ Important:** The `app_config.h` file contains your API keys and credentials. It is excluded from git via `.gitignore` to protect your secrets.
-
-### Step 2: Edit `main/app_config.h`
+### Edit `main/app_config.h`
 
 Open `main/app_config.h` and configure the following:
 
@@ -361,6 +351,107 @@ sudo usermod -aG dialout $USER
 
 
 ## Project Architecture
+
+### System Architecture Diagram
+
+This diagram shows how the ESP32-S3 board interacts with Agora RTC and AI Agent services:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         ESP32-S3 ReSpeaker Board                            │
+│                                                                             │
+│  ┌──────────────────────────────────────────────────────────────────────┐  │
+│  │                        Hardware Layer                                │  │
+│  │                                                                      │  │
+│  │  ┌─────────────┐    I2C (SDA/SCL)    ┌──────────────────────┐     │  │
+│  │  │  XVF3800    │◄──────────────────► │   XIAO ESP32-S3      │     │  │
+│  │  │  (Buttons)  │                     │   (Main MCU)          │     │  │
+│  │  └─────────────┘                     │                       │     │  │
+│  │                                       │  - WiFi Module        │     │  │
+│  │  ┌─────────────┐    I2S (Audio)      │  - 8MB PSRAM         │     │  │
+│  │  │  AIC3104    │◄──────────────────► │  - Dual-core 240MHz  │     │  │
+│  │  │  (Codec)    │  BCLK/WS/DIN/DOUT   │                       │     │  │
+│  │  └─────────────┘                     └──────────────────────┘     │  │
+│  │         ▲                                        │                 │  │
+│  │         │                                        │                 │  │
+│  │  ┌──────┴──────┐                          ┌─────▼────────┐       │  │
+│  │  │ 4-Mic Array │                          │   Speaker    │       │  │
+│  │  │  (XVF3800)  │                          │   (3.5mm)    │       │  │
+│  │  └─────────────┘                          └──────────────┘       │  │
+│  └──────────────────────────────────────────────────────────────────┘  │
+│                                                                         │
+│  ┌──────────────────────────────────────────────────────────────────┐  │
+│  │                     Application Layer                            │  │
+│  │                                                                  │  │
+│  │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────┐   │  │
+│  │  │ llm_main.c  │  │ ai_agent.c   │  │   audio_proc.c      │   │  │
+│  │  │             │  │              │  │                     │   │  │
+│  │  │ - WiFi Init │  │ - Start/Stop │  │ - I2S Streams       │   │  │
+│  │  │ - Button    │  │ - Token Gen  │  │ - AEC Algorithm     │   │  │
+│  │  │   Monitor   │  │ - HTTP API   │  │ - Audio Pipeline    │   │  │
+│  │  └──────┬──────┘  └──────┬───────┘  └─────────┬───────────┘   │  │
+│  │         │                 │                    │               │  │
+│  │         └─────────────────┴────────────────────┘               │  │
+│  │                           │                                    │  │
+│  │                    ┌──────▼────────┐                           │  │
+│  │                    │  rtc_proc.c   │                           │  │
+│  │                    │               │                           │  │
+│  │                    │ - Join/Leave  │                           │  │
+│  │                    │   Channel     │                           │  │
+│  │                    │ - RTC Events  │                           │  │
+│  │                    │ - Audio TX/RX │                           │  │
+│  │                    └───────┬───────┘                           │  │
+│  └────────────────────────────┼───────────────────────────────────┘  │
+│                                │                                      │
+│  ┌─────────────────────────────▼──────────────────────────────────┐  │
+│  │                    Agora IoT SDK Layer                          │  │
+│  │                                                                 │  │
+│  │  ┌──────────────────────────────────────────────────────────┐  │  │
+│  │  │       Agora RTC API (agora_rtc_api.h)                    │  │  │
+│  │  │                                                          │  │  │
+│  │  │  - Audio Encode/Decode (G.711 μ-law)                    │  │  │
+│  │  │  - RTC Connection Management                            │  │  │
+│  │  │  - Audio Frame Push/Pull                                │  │  │
+│  │  │  - Event Callbacks                                      │  │  │
+│  │  └──────────────────────────────────────────────────────────┘  │  │
+│  └─────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────┬───────────────────────────────────────────┘
+                              │
+                              │ WiFi / Internet
+                              │
+        ┌─────────────────────┴─────────────────────┐
+        │                                           │
+        │                                           │
+┌───────▼────────────┐                   ┌──────────▼────────────┐
+│  Agora SD-RTN      │                   │  Agora AI Agent       │
+│                    │                   │                       │
+│  ┌──────────────┐  │                   │  ┌─────────────────┐  │
+│  │  SD-RTN™     │  │◄──────────────────┼─►│  Agent Manager  │  │
+│  │  Network     │  │   Audio Stream    │  │                 │  │
+│  │              │  │   (G.711 8kHz)    │  │  - Start/Stop   │  │
+│  │ - Global     │  │                   │  │  - Token Auth   │  │
+│  │   Routing    │  │                   │  │  - Config       │  │
+│  │ - Low        │  │                   │  └─────────────────┘  │
+│  │   Latency    │  │                   │                       │
+│  │ - High QoS   │  │                   │  ┌─────────────────┐  │
+│  └──────────────┘  │                   │  │  AI Pipeline    │  │
+│                    │                   │  │                 │  │
+│                    │                   │  │  ASR ──► LLM   │  │
+│                    │                   │  │          │      │  │
+│                    │                   │  │          ▼      │  │
+│                    │                   │  │         TTS     │  │
+│                    │                   │  │                 │  │
+│                    │                   │  │  - OpenAI      │  │
+│                    │                   │  │  - Azure       │  │
+│                    │                   │  │  - Gemini      │  │
+│                    │                   │  └─────────────────┘  │
+└────────────────────┘                   └───────────────────────┘
+
+                Data Flow:
+                ─────────►  Outbound: Voice/Audio from ESP32
+                ◄─────────  Inbound: AI Response to ESP32
+                ◄────────►  Bidirectional: Control & Signaling
+```
 
 ### Audio Pipeline
 
