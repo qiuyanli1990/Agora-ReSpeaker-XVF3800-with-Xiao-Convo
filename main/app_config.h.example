@@ -1,0 +1,47 @@
+#pragma once
+
+/* WiFi Configuration */
+#define WIFI_SSID              "Your_WiFi_SSID"
+#define WIFI_PASSWORD          "Your_WiFi_Password"
+
+/* Agora Configuration */
+#define AGORA_APP_ID           "your_agora_app_id"
+#define AGORA_API_KEY          "your_agora_api_key"
+#define AGORA_API_SECRET       "your_agora_api_secret"
+
+/* Conversational AI Agent Configuration */
+#define CONVO_AGENT_NAME       "esp32_agent"
+#define CONVO_CHANNEL_NAME     "your_channel_name"
+#define CONVO_RTC_TOKEN        ""  // Leave empty if not using token
+#define CONVO_AGENT_RTC_UID    1001
+#define CONVO_REMOTE_RTC_UID   1002
+#define CONVO_IDLE_TIMEOUT     120
+#define CONVO_ENABLE_AIVAD     true
+
+/* Legacy macros for backward compatibility */
+#define AI_AGENT_CHANNEL_NAME  CONVO_CHANNEL_NAME
+#define AI_AGENT_USER_ID       CONVO_REMOTE_RTC_UID
+
+/* LLM Configuration */
+#define LLM_URL                "https://api.openai.com/v1/chat/completions"
+#define LLM_API_KEY            "sk-your-openai-api-key"
+#define LLM_MODEL              "gpt-4o-mini"
+#define LLM_SYSTEM_MESSAGE     "You are a helpful chatbot."
+#define LLM_MAX_HISTORY        32
+#define LLM_GREETING_MESSAGE   "Hello, how can I assist you today?"
+#define LLM_FAILURE_MESSAGE    "Please hold on a second."
+
+/* TTS Configuration */
+#define TTS_VENDOR             "microsoft"
+#define TTS_API_KEY            "your-azure-speech-key"
+#define TTS_REGION             "your-tts-region"
+#define TTS_VOICE_NAME         "en-US-AndrewMultilingualNeural"
+
+/* ASR Configuration */
+#define ASR_LANGUAGE           "en-US"
+
+/* Function config */
+/* audio codec */
+#define CONFIG_USE_G711U_CODEC
+/* video process */
+// #define CONFIG_AUDIO_ONLY

@@ -1,0 +1,36 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# C/C++ source files
+*.c text
+*.h text
+*.cpp text
+*.hpp text
+
+# Python files
+*.py text
+
+# Shell scripts
+*.sh text eol=lf
+
+# CMake files
+CMakeLists.txt text
+*.cmake text
+
+# Markdown files
+*.md text
+
+# CSV files
+*.csv text
+
+# Binary files
+*.a binary
+*.so binary
+*.bin binary
+*.elf binary
+*.o binary
+
+# Archives
+*.tar binary
+*.gz binary
+*.zip binary
